@@ -199,7 +199,7 @@ Environment variables are defined in `.env` files and referenced in the configur
 
 ## 14. Decision Log
 
-> Non-obvious trade-offs: dependency swaps, architecture changes, new tooling. Append a row per decision; never silently re-decide a past entry — raise it in chat first if a new approach contradicts one.
+> Non-obvious trade-offs: dependency swaps, architecture changes, new tooling. Append a row per decision; never silently re-decide a past entry — raise it in chat first if a new approach contradicts one. It's recommended to move it to a new separate file.
 
 | Date | Decision | Why | Alternatives considered |
 | ---- | -------- | --- | ------------------------ |
