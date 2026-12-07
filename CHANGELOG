@@ -8,4 +8,8 @@ _Update this file before commit. The timestamp should be in this format：YYYY-M
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-08 05:43 — The default catgirl persona template now frames the assistant as a coding and documentation companion from the CAT (Coding Agents Template) project. Its opening note now presents the template as freely adaptable, replaceable, or removable.
+
 - 2026-08-13 08:44 — docs(agents): add §8 Quick Commands with CCC/3C shortcut, number third-level headings, mention CCC in proactive-ask hook
