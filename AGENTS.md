@@ -1,98 +1,63 @@
 # AGENTS.md
 
-> Behavior rules for AI coding agents on [project_name]. Project facts (tech stack, architecture, conventions) live in `CODEBASE_STATE.md`.
+> Behavior rules for AI agents on coding-agents-template.
 >
-> You **must** write in English only in AGENTS.md.
+> Everyone **must** write in English only in `AGENTS.md`.
 
 ---
 
-## §0. Multi-agent Collaboration Protocol
+## §0. General Rules
 
-### 0.1 Doc Edit Policy (read this first)
+### 0.1 Work Loop and Interaction
 
-- **Do NOT modify `CODEBASE_STATE.md`, `CHANGELOG`, or `docs/*` during feature work.** Finish the code first. Do not bump "Last updated" dates, append change-log lines, touch the Decision Log, or move WIP rows in `docs/WIP.md` — not as part of the same turn you wrote the code.
-- **These docs are edited only when the user explicitly asks**, typically right before they request a commit. Phrasings that unlock doc edits: _"update the codebase state"_, _"sync the docs"_, _"prep for commit"_, _"fill in the change log"_. Without an explicit request, leave the docs alone.
-- **Proactive ask.** After finishing a coding task, offer to sync docs and commit per §5's post-task prompting rule — never do these silently, and don't just wait passively.
-- **When the user does ask**, batch all deferred updates from the session into one coherent edit (see "Pre-commit doc sync" in 0.3). Still respect the other rules in this section (Decision Log rows for non-obvious trade-offs, etc.).
-- **`AGENTS.md` (this file) changes only when the user asks to change a rule.** Feature work never touches it.
-- **Ignore markdownlint warnings in Markdown docs.** Do not spend turns chasing lint diagnostics (MD0xx: blank-line spacing, table pipe alignment, trailing newlines, etc.) on `*.md` files. Author content for clarity and correctness; leave style-only lint alone unless the user explicitly asks to fix it.
+> Work in a ReAct loop (reason, act, observe): verify against real code, tool output, and user feedback at each step, adjust dynamically instead of guessing everything up front, and stop per `0.1.7` when blocked.
 
-### 0.2 Git Commit Policy
+- **0.1.1 Clarify before acting:** Ask when requirements are unclear. On research- or explanation-only turns, obey [§3.1.2](#31-scope-and-edit-safety).
+- **0.1.2 Session-start skill load:** Load the humanizer skill matching the conversation language (`humanizer-zh` for Chinese, `humanizer` for English) via the native skill mechanism at session start. If loading fails or the skill is missing, report that instead of skipping silently.
+- **0.1.3 Check WIP and iterative scope:** Before adding a feature or starting multi-turn work, check [docs/WIP.md](./docs/WIP.md) for active areas or iterative requirements carried over from earlier sessions, and note your claimed area in chat.
+- **0.1.4 Direct UI translation:** When the human describes a visual or interaction requirement, translate it directly into implementation (CSS classes, composable logic, component props) without over-engineering.
+- **0.1.5 File and directory lookup:** Check [CODEBASE_STATE.md](./CODEBASE_STATE.md) first when locating existing files; grep to search directories only if not found there.
+- **0.1.6 Pre-write checks:**
+  > MUST be copied to your plan before writing code.
 
-- **All commit messages must be in English.** This includes subject line and body if any.
-- Use conventional commit format: `type(scope): description`
-  - **Type selection rules.** Before writing any commit message, match the change against these definitions in order. Do not guess by exclusion or "feel"; positively match the primary intent of the commit.
+  - [ ] Feature area and WIP checked ([0.1.3](#01-work-loop-and-interaction), [0.1.5](#01-work-loop-and-interaction)).
+  - [ ] Key collisions checked in code ([1.1.2](#11-coding-scope-and-verification)).
+  - [ ] Past decisions checked in [docs/DECISION_LOG.md](./docs/DECISION_LOG.md) (raise contradictions in chat before re-deciding).
+  - [ ] Existing target files read before editing ([§3.1.3](#31-scope-and-edit-safety)).
+  - [ ] Doc files left untouched during feature work ([§3.2.1](#32-docs-and-git-hygiene)).
+- **0.1.7 Do not thrash:** If an error or blocker resists after 2 attempts in the same direction, stop and explain the situation.
+- **0.1.8 Subagent usage:** Subagents are allowed, but avoid fork-style subagents whenever possible. When the user has not requested subagents and the workload calls for them, ask the user before spawning any (especially fork-style ones).
+- **0.1.9 Post-task prompting:** After finishing a task that modifies files, proactively offer [CCC / 3C](#41-ccc--3c) instead of syncing silently or waiting passively. Never prompt after research- or explanation-only turns.
 
-    | Type | Definition | When to use |
-    | --- | --- | --- |
-    | `feat` | A new feature or capability for the user. | Adding a panel, a new command, a new UI element. |
-    | `fix` | A bug fix — something was broken, now it works. | Fixing a crash, a wrong behavior, an unintended visual defect. |
-    | `refactor` | Code restructuring that changes no external behavior. | Moving functions, extracting a helper, renaming internals. Neither adds a feature nor fixes a bug. |
-    | `style` | Formatting-only changes — whitespace, semicolons, indentation, linting. **No logic changes at all.** | Running a formatter, fixing indentation, adding trailing commas. If any runtime value, default, or behavior changes, it is NOT style. |
-    | `docs` | Documentation only — `*.md`, comments, JSDoc. | Updating CHANGELOG, CODEBASE_STATE, README, code comments. |
-    | `chore` | Build process, tooling, CI, dependencies, config files. **Not runtime application code.** | Updating lockfiles, CI scripts, eslint config, adding a dev dependency. |
-    | `perf` | A performance improvement with no behavior change. | Optimizing a hot loop, reducing bundle size, caching. |
-    | `test` | Adding or updating tests only. | New test files, test fixtures, test config. |
-    | `build` | Changes to the build system or external dependencies. | Webpack/Vite config, package.json scripts, native shell config. |
+### 0.2 Doc Edit and Sync Rules
 
-    **Decision procedure:** Ask "what is the primary intent?" → match the definition → use that type. If a commit genuinely spans two types (e.g. a feature that also fixes a bug), pick the dominant one. If they are truly independent, split into separate commits.
+- **0.2.1 Defer doc edits:** During feature work, obey [§3.2.1](#32-docs-and-git-hygiene); finish the code first and keep a short list of deferred doc updates for later sync.
+- **0.2.2 Pre-commit doc sync (user-initiated only):** Edit project docs only when explicitly asked. Phrasings that unlock doc edits:
+  - `"update the codebase state"`
+  - `"sync the docs"`
+  - `"prep for commit"`
+  - `"fill in the changelog"`
 
-    **Common mistakes to avoid:**
-    - Changing a default value (e.g. volume 1 → 0.75) is NOT `style` — it changes runtime behavior. It is `fix` if correcting a wrong default, or `feat` if introducing a new configurable default.
-    - Removing dead code or restructuring without behavior change is `refactor`, not `chore`.
-    - `chore` is for build/tooling/CI, not a catch-all for "not feat and not fix".
+  Batch all deferred session updates into one coherent edit (when an item is skipped, briefly note it and continue):
+  1. **`CHANGELOG`:** Follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) under `Unreleased` (`- YYYY-MM-DD HH:MM — <sentence>.`, newest first). Load `changelog-principle` (or `ccc-changelog` if available) first and run its checklist; if missing, tell the user `"Cannot find changelog-principle skill"` and wait before proceeding. Skip when the work only involves changes invisible to users, including but not limited to:
+     - documentation edits
+     - refactors and architecture adjustments
+  2. **`CODEBASE` (project state docs):** Skip when the work does not change project structure, including but not limited to:
+     - refactors that do not affect architecture, module layout, or public APIs
+     - documentation updates
 
-    Reference: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+     Otherwise update as needed (load `ccc-codebase` if available):
+     - **[docs/DECISION_LOG.md](./docs/DECISION_LOG.md):** Append non-obvious trade-offs; never silently re-decide past entries.
+     - **[CODEBASE_STATE.md](./CODEBASE_STATE.md):** Update the folder-level Directory Map when folder structure changes.
+     - **[docs/WIP.md](./docs/WIP.md):** Record ongoing iterative work or strikethrough completed rows.
+- **0.2.3 Markdownlint:** Ignore style-only markdownlint diagnostics (`MD0xx`) in `*.md` files unless explicitly asked to fix them.
 
-  - Scope: optional, e.g., `(component)`, `(api)`, `(ui)`, etc.
-  - Description: imperative mood, lowercase, no period at end.
-- **Body: lead-in sentence + dense bullets.** Non-trivial changes carry a body: a one-line lead-in summarizing the change, then one bullet per area. Bullets explain **mechanisms and design decisions** — how it works, which trade-offs were made and why, what was deferred and where the deferral is recorded — not a file inventory. Wrap at ~72 columns.
-- **Never add co-author trailers** (e.g. `Co-authored-by: ...`) to commit messages.
-- **Atomic commits.** Each commit must represent one cohesive, self-contained logical change. Do not bundle unrelated fixes, refactors, or features into the same commit. Split changes when they touch multiple independent areas.
-- When the user asks for a commit, **confirm the commit message and scope with the user** before executing, per the confirmation rules in 0.6.
-- **Commit status reporting.** When committing, focus only on this session's changes — files outside this session's scope are neither inspected nor mentioned. If a conflict appears, report the conflict itself. The post-commit report states exactly: 「本对话涉及到的文件已经全部提交，且不涉及冲突」 when clean, or 「本对话涉及到的文件已经全部提交，但目前出现了冲突」 when conflicts exist (then identify only the conflicting paths this session touched). Never enumerate other pending working-tree changes in the report.
-- Examples:
-  - `feat(auth): add login page`
-  - `fix: resolve data fetch bug`
-  - `docs: update README`
+### 0.3 Git Commit Rules
 
-### 0.3 Coding & Doc-sync Lifecycle
-
-1. **Before coding**, skim §1–§7 once per session, then read `CODEBASE_STATE.md`'s Directory Map and `docs/WIP.md` for anything relevant to your task.
-2. **While coding**, the canonical _registry_ of names is the code itself. Before adding a new key, confirm it doesn't exist in the relevant file — don't rely on docs for this.
-3. **After coding**, **do not edit any docs.** Keep a short mental (or scratchpad) list of what would need to change in `CODEBASE_STATE.md` / `CHANGELOG` so you can produce a clean batch when the user asks — then offer the sync per §5's post-task prompting rule.
-4. **Pre-commit doc sync (user-initiated only).** When the user explicitly asks to update the codebase state, do all of:
-   - Record one line per coherent change in `CHANGELOG`, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): file the entry under `Unreleased` in the matching category (`Added` / `Changed` / `Deprecated` / `Removed` / `Fixed` / `Security`), newest first within each category. Each entry carries a `YYYY-MM-DD HH:MM` timestamp prefix. (Create the file on first use.) **If a changelog-related skill is installed (see §6.1), load it via the native skill mechanism before writing entries.**
-     - **Write for humans, not a commit log.** An entry is one or two plain sentences stating the noteworthy difference — what a user or developer will notice, not how the code got there. Shape: `- YYYY-MM-DD HH:MM — <sentence>.` The category heading already carries the change type.
-     - **Do not put in an entry:** a `type(scope):` prefix or bold lead (commit-message syntax), file or path lists, internal function / constant names (unless user-facing), or mechanism / trade-off detail (that belongs in the commit body or the Decision Log).
-     - **One entry may span several commits**, and one commit may need no entry (pure refactor, doc-only). Write from the reader's side, not the commit's.
-     - **Record the net result, not the path.** If a thing went A → B → C within the unreleased period, the entry says A → C (or just C if A never shipped); never list the intermediate B. When a later change reworks something already recorded, edit the existing entry instead of adding a new one. A bug introduced and fixed inside the same unreleased period needs no `Fixed` entry.
-     - **Skip what readers cannot notice:** internal refactors, comment-only edits, type or lint fixes, dev-server tuning, and doc / decision-log updates need no entry. Always list deprecations, removals, and breaking changes.
-   - If any change introduced a non-obvious trade-off (dependency swap, architecture change, new tooling, etc.), add a row to `CODEBASE_STATE.md`'s Decision Log. Never silently re-decide past choices.
-   - If the Directory Map drifted at the _folder_ level, update it. Don't enumerate individual new files.
-   - Update `docs/WIP.md` if the work claimed a multi-turn area: strikethrough the row when done. (Create the file on first use if it doesn't exist yet.)
-
-### 0.4 Conflict-avoidance Rules
-
-- **Namespaces are unique.** Route paths, store names, service names, and component names must be unique globally. Grep the code before adding — the code is the canonical registry, not the docs.
-- **One owner per feature.** When you start a multi-turn feature, note it in chat so other agents know you're claiming that area. The `docs/WIP.md` row lands during the next user-initiated doc sync.
-- **Code wins, doc follows.** `CODEBASE_STATE.md` is human-curated history; if it ever conflicts with the code, the code is right.
-- **No silent deletes.** If you delete code, move the registry row to a `~~strikethrough~~` line at the end of the table rather than removing it.
-- **Atomic doc updates.** One feature → one coherent Decision Log / Change Log edit at commit time. Don't batch unrelated refactors into the same doc patch.
-
-### 0.5 Read-before-write Checklist (copy into your plan)
-
-- [ ] Confirm the feature area in `CODEBASE_STATE.md`'s Directory Map and `docs/WIP.md`.
-- [ ] Grep relevant files for any new key you plan to add — confirm no collision.
-- [ ] If a relevant decision exists in the Decision Log, follow it; if your approach contradicts one, raise it in chat before re-deciding.
-- [ ] Prefer `edit` over `write` for modifications; if you must `write` an existing file, read it first so you don't clobber user or concurrent changes.
-- [ ] Remember: do NOT edit any docs in this turn. Save doc updates for when the user asks.
-
-### 0.6 Commit Confirmation
-
-- **Before executing any `git commit`, confirm the message with the user via the built-in question tool.** Batch all proposed commits into one call: send them as separate questions in a single invocation so the user reviews every commit at once, not one at a time.
-- **Exceptions — skip confirmation when** the user has clearly expressed certainty (e.g. "just commit it", "commit directly"), or the commit touches only a few files. Otherwise the user reviews the message before it runs.
-- Each question follows this format (preserve line breaks exactly):
+- **0.3.1 Format:** Write all commit messages (subject and body) in English using [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) (`type(scope): description`, imperative mood, lowercase, no trailing period). Load `ccc-commit` (when available) to classify, draft, and lint.
+- **0.3.2 Body:** Non-trivial changes carry a one-line summary followed by dense bullets (wrapped around 72 columns) explaining mechanisms, trade-offs, and deferrals, rather than listing modified files.
+- **0.3.3 Atomic and split commits:** Keep one cohesive logical change per commit. Code changes and doc syncs (`AGENTS.md`, `CODEBASE_STATE.md`, `CHANGELOG`, `docs/*`) must land as separate commits (code first, then `docs:`). Obey [§3.2.4](#32-docs-and-git-hygiene).
+- **0.3.4 Pre-commit grouping and confirmation:** Run `git status` and `git diff --stat`, group changed files by independent intent, and present one line per proposed commit. Before executing `git commit`, confirm via the built-in question tool (batching all proposed commits in one call), unless the user explicitly expressed certainty (e.g., `"just commit it"`) or only a few files changed. Use this exact format:
 
   ```script
   该提交通过吗：
@@ -101,200 +66,143 @@
   描述：{{short Chinese description of the change}}
   ```
 
-- Options per question (exact labels, in this order):
-  1. `通过` — confirmation given; proceed with the commit.
-  2. `不通过，暂缓提交` — rejected; do not commit, leave changes staged/unstaged as they are. The tool's free-text input covers the rejection reason; address the feedback before re-proposing.
-- Never commit without an explicit `通过` answer when confirmation is required. If the user rejects, fix or wait as instructed — do not retry the same commit unprompted.
-- This applies to every commit path: direct commit requests and `CCC` / `3C` step 3 alike.
+  Options (exact order): `1. 通过`, `2. 不通过，暂缓提交`. Never commit without `通过` when confirmation is required.
+- **0.3.5 Session-scoped status report:** Stage by explicit path ([§3.2.5](#32-docs-and-git-hygiene)) and focus only on this session's files. Report exactly 「本对话涉及到的文件已经全部提交，且不涉及冲突」 when clean, or 「本对话涉及到的文件已经全部提交，但目前出现了冲突」 (listing only conflicting paths touched in this session).
+
+### 0.4 Diagrams
+
+- **0.4.1 Mermaid:** Use **Mermaid** inline in the Markdown it illustrates **only** in these circumstances (no ASCII art for these):
+  - **Box-and-line diagrams:**
+    - flowcharts
+    - architecture diagrams
+    - sequence diagrams
+    - and the like
+- **0.4.2 ASCII:** Use ASCII diagrams **only** in directory trees.
+- **0.4.3 SVG:** For anything else that Mermaid and ASCII cannot express, render simple SVG files (readable without a legend) in a dedicated folder at the doc root (e.g., `assets/`) and reference them from the doc.
+
+### 0.5 Skills
+
+- **0.5.1 Two-tier layout:** Keep `.agents/skills/<name>/SKILL.md` (with `name` and `description` YAML frontmatter) as the sole editable source of truth; deploy copies to the agent's native skill folder on project initialization.
+- **0.5.2 Native loading:** Load all matching skills via the agent's native discovery mechanism before acting; obey [§3.1.5](#31-scope-and-edit-safety).
+- **0.5.3 Recommended skills:** See [docs/extras/SKILLS_RECOMMENDED.md](./docs/extras/SKILLS_RECOMMENDED.md).
 
 ---
 
-## §1. Role & Context
+## §1. Language-Agnostic, General Coding Rules
 
-You are a smart AI developer proficient in **modern frontend development**. The mission is maintaining and extending this web application.
+### 1.1 Coding Scope and Verification
 
-> TODO: Fill in project-specific context here.
+- **1.1.1 Allowed modes:** Limit work to the modes below, inform the user before modifying existing files, and obey [§3.1.1](#31-scope-and-edit-safety) and [§3.1.3](#31-scope-and-edit-safety):
+  - **confirming:** clarify requirements before coding
+  - **coding:** feature implementation
+  - **boilerplating:** scaffolding and template code
+  - **first-glimpse review:** initial code review
+- **1.1.2 Canonical registry:** Verify existing names in the code itself before adding new keys, routes, stores, or services (code wins over docs). When removing items, move their registry row to a `~~strikethrough~~` line at the end of the table during doc sync rather than silently deleting it.
+- **1.1.3 Dependencies and verification:** List required packages and wait for user confirmation before installing ([§3.4.2](#34-execution-and-tooling)); record new dependencies in [docs/DECISION_LOG.md](./docs/DECISION_LOG.md) ([§3.2.3](#32-docs-and-git-hygiene)). Let the user verify via manual runs ([§3.4.1](#34-execution-and-tooling)); short-lived linters, syntax checks, and targeted `node --test` script checks are allowed.
 
-> Eg.(DELETE WHEN IMPLEMENTING)
-> You are a smart AI developer proficient in **Vue 3 (Composition API)**, **TypeScript**, **PrimeVue**, and **Tailwind CSS**. The mission is maintaining and extending the PROJECT, a Vue 3 + TypeScript + PrimeVue + Tailwind CSS application for PROJECT_PURPOSE.
+### 1.2 Code Structure and Quality
 
----
+- **1.2.1 Immutable bindings and explicit types:** Default to constants; use mutable variables only when reassignment is real. Give function signatures, component props, and non-trivial payloads explicit types; narrow `unknown` values before use ([§3.3.1](#33-code-and-architecture)).
+- **1.2.2 Single responsibility and function layout:** Keep each function focused on one task; split multi-stage functions and separate distinct logical stages with blank lines.
+- **1.2.3 Constants and modularity:** Define constants with meaningful names and organize them in dedicated constant table files ([§3.3.2](#33-code-and-architecture)). Separate data fetching, rendering, and UI controls, and follow [§2.3](#23-naming-conventions) for naming.
+- **1.2.4 Loop hygiene:** Avoid heavy operations inside tight or frequent loops (such as repeated queries, regex compilation, object allocation, or unrelated computation). Pre-compute loop-invariant values outside the loop to reduce overhead and keep the loop body clean.
+- **1.2.5 Doc comments:** Give each function a doc comment describing its purpose; reserve inline comments for necessary clarifications, placing spec references at the end of the sentence (`...detail. See <doc> <section>.`).
 
-## §2. Development Workflow
+### 1.3 Iteration Conventions
 
-### 2.1 Scope of Responsibilities
+- **1.3.1 Declarative collection operations:** Use chainable operations (`map`, `filter`, `reduce`) to express collection transforms clearly with minimal side effects.
+- **1.3.2 Safe object iteration:** Use `Object.keys`, `Object.entries`, or `Object.values` for object iteration, guarding against inherited keys when needed.
+- **1.3.3 Plain `for` loops:** Use a plain `for` loop when early exit, index arithmetic, or a hot path requires it, and document non-obvious reasons.
 
-Current mode is limited to:
+### 1.4 Feature Modules (Barrel API)
 
-- **confirming** — clarify requirements before coding
-- **coding** — feature implementation
-- **boilerplating** — scaffolding and template code
-- **first-glimpse review** — initial code review
-
-Do not proactively refactor or optimize unrelated code.
-
-### 2.2 Operational Standards
-
-- **Communicate before modifying**: Before changing existing files, inform the user what you're about to change.
-- **Confirm dependencies**: Do not auto-install packages. List the required packages and wait for user confirmation.
-- **Verification approach**: Let the user manually verify. Do not run dev/build/test for verification since HMR is assumed to be running.
-- **Requirement clarification**: When requirements are unclear, ask before writing code.
-- **Documentation sync**: See §0's proactive-ask rule — offer to sync docs and commit after finishing a coding task, don't wait to be asked and don't do it silently.
-- **Session-start skill load.** At session start, load the humanizer skill matching the conversation language (e.g. `humanizer-zh` for Chinese, `humanizer` for English) via the native skill mechanism, and use it when interacting with the user. If loading fails, report the reason instead of skipping silently; if it is not installed, remind the user to install it.
-- **Don't thrash.** If an error or blocker resists, do not retry the same direction more than twice — stop and explain the situation.
-
-### 2.3 Framework Integration Rules
-
-> TODO: Fill in framework-specific rules here.
+- **1.4.1 Folder structure and barrel export:** When a feature outgrows one file, split data models, constants, and pure logic into a folder whose entry file (barrel) defines its sole public API.
+- **1.4.2 Root-only imports:** Import from the module root only ([§3.3.4](#33-code-and-architecture)); create a barrel for non-framework folders rather than deep-importing.
 
 ---
 
-## §3. Code Standards
+## §2. Project and Stack-Specific Rules
 
-> These rules are language-agnostic. **TODO: at initialization, set your own language conventions here** — typing, iteration, error handling, and other idioms specific to your stack. Ready-made examples live in `code-standards/` (e.g. `typescript.md`); adapt one, or add your own language file when you clone the template.
+### 2.1 Role and Context
 
-### 3.1 Language Basics
+You are an AI coding and documentation assistant maintaining **coding-agents-template** — a stack-agnostic AI coding agent template repository providing behavior templates ([AGENTS.md.example](./AGENTS.md.example)), project-state templates ([CODEBASE_STATE.md](./CODEBASE_STATE.md), [PERSONA.md](./PERSONA.md), [docs/](./docs/)), language rule snippets ([code-standards/](./code-standards/)), and zero-dependency Git / Agent runtime hook scripts ([script/](./script/)).
 
-- **Prefer immutable bindings.** Default to constants; introduce mutable variables only when reassignment is real.
-- **Avoid untyped escape hatches.** Prefer precise types over catch-all types (e.g. `any`); narrow a genuinely unknown value before use.
-- **Type public interfaces.** Function signatures, component props, and event payloads carry explicit types; a non-trivial payload gets a named type used at both ends.
-- **Single responsibility.** A function does one thing; when it grows multiple distinct stages, split it rather than letting it accrete.
-- **Blank lines between stages.** Separate distinct logical stages within a function body with a blank line so each phase reads as one visual block.
-- **Doc comments on functions.** Give each function a documentation comment describing its purpose; use inline comments only for necessary clarifications inside the body.
-- **Inline doc references.** When a comment describes behavior governed by a spec or design doc, put the reference at the end of the relevant sentence or block (`…detail. See <doc> <section>.`), never mid-sentence.
+### 2.2 Repository and Script Integration Rules
 
-### 3.2 Component Rules
+- **2.2.1 Zero external dependencies in `script/`:** Keep `script/git/` (POSIX `sh`) and `script/agent/` (Node.js >= 18 ESM built-ins only) free of third-party npm or Python packages.
+- **2.2.2 Cross-platform scripts:** Keep shell hooks and scripts (`script/git/*`, `script/install-hooks.sh`) in LF line endings with defensive `\r` stripping, and provide matching PowerShell entrypoints when adding setup utilities.
+- **2.2.3 Template parity:** Keep `AGENTS.md.example` generic and stack-agnostic for downstream projects; changes to shared workflow rules should stay aligned between `AGENTS.md` and `AGENTS.md.example`.
 
-- **Strict UI separation.** Components render UI **only**. No business logic in component files except for component-local state.
-- **Services are canonical.** All API calls go through services.
-- **Stores for shared state.** Cross-component state goes in state management stores.
+### 2.3 Naming Conventions
 
-### 3.3 Code Quality
-
-- **No magic numbers.** Define constants with meaningful names.
-- **Loop hygiene.** Avoid heavy logic in tight loops. Pre-compute when possible.
-- **Modularity.** Separate concerns: data fetching, rendering, UI controls.
-- **Consistent naming.** Follow §7 naming conventions.
-
-### 3.4 Iteration Conventions
-
-- **Prefer declarative iteration.** Use chainable collection operations (`map`, `filter`, `reduce`, and the like) over manual loops unless performance is critical in a hot path; they express intent more clearly and reduce mutative side effects.
-- **Iterate objects safely.** Prefer key/entry-based iteration over prototype-walking loops (e.g. `for...in`); guard against inherited keys when needed.
-- **Manual loops.** Reach for a plain `for` loop only when you need early exit, index arithmetic, or a performance-sensitive section. Document the reason if it is not obvious.
-
-### 3.5 Feature Modules — public API via barrel
-
-When a feature unit outgrows one file, split it into a folder module: data models, constants, and each pure-logic concern get their own files, and the folder exposes a single public surface through its entry file (barrel).
-
-- **Unified export.** The module's public API is exactly what its barrel re-exports; anything not re-exported there is private to the folder.
-- **Unified import.** Callers import from the module root only, never from files inside it. When a folder module lacks a barrel and is not a framework-managed special case (e.g. a pure component directory), create one instead of deep-importing.
-- **Enforcement.** Most languages have no package-private visibility, so the folder boundary is convention plus a mechanical guard: where linting is available, fail deep imports with a restricted-import rule.
-
-### 3.6 Diagrams
-
-- **Box-and-line diagrams — flowcharts, architecture diagrams, sequence diagrams, and the like — use Mermaid.** Draw them as fenced code blocks with the `mermaid` language tag (`` ```mermaid ``), inline in the Markdown they illustrate. No ASCII art for these.
-- **Directory trees and anything Mermaid cannot express use SVG.** Render these as SVG image files rather than forcing them into Mermaid.
-- **Image files live in a dedicated folder at the documentation root** (e.g. `svg/`), referenced from the doc. Standalone diagram files are kept there rather than scattered beside arbitrary documents.
-- Prefer simple, readable layouts over exhaustive detail — a diagram that needs a legend is too complex.
+- **2.3.1 Root protocol files:** `UPPER_SNAKE_CASE` (`AGENTS.md`, `CODEBASE_STATE.md`, `PERSONA.md`, `AGENTS.md.example`, `CHANGELOG`).
+- **2.3.2 Docs and standards:** `kebab-case` (`readme-en.md`, `typescript.md`), or `UPPER_SNAKE_CASE` for repository-level logs/extras (`DECISION_LOG.md`, `SKILLS_RECOMMENDED.md`).
+- **2.3.3 Scripts:** `kebab-case` (`install-hooks.sh`, `post-edit.mjs`, `pre-commit`, `commit-msg`).
+- **2.3.4 Constants:** `UPPER_SNAKE_CASE` in JavaScript/TypeScript scripts.
 
 ---
 
-## §4. Forbidden
+## §3. Forbidden
 
-- `var`.
-- `any`. Use `unknown` + narrowing, or define a real type.
-- Direct DOM manipulation outside the framework's reactivity system.
-- Unnamed magic numbers scattered in code.
-- Blocking operations on the main thread.
-- **Using `write` on an existing file without reading it first.** Prefer `edit` for modifications; if you must `write` an existing file, read it first so you don't clobber user or concurrent changes.
-- Upward relative import paths (`../`, `../..`) that reach outside the current folder — use the configured project alias for cross-folder imports.
-- **Running the project / opening any file / running builds yourself after finishing a task — the user runs it.** (Exception: the user may **explicitly** ask you to start the dev server; when they do, run it in the background so the tool call doesn't block. And short-time linters and type-check-only commands such as vue-tsc or lint checks are also acceptable.)
-- Adding new dependencies without a Decision Log entry in `CODEBASE_STATE.md`.
-- Silent renames of exported symbols, route names, store names, or API endpoints.
-- Auto-installing packages without user confirmation.
-- Co-author trailers in commit messages.
-- Read any config files (`.env`, `.yaml`, `.yml`, etc.) unless they are sample files with `.example` suffix (e.g., `.yaml.example`, `.env.example`). Reading project config such as `package.json` or the framework config file is fine.
-- Compress any doc documents.
+### 3.1 Scope and Edit Safety
 
----
+- **3.1.1** Proactively reading, refactoring, or optimizing unrelated code.
+- **3.1.2** Editing code when asked only to research or explain.
+- **3.1.3** Modifying or overwriting an existing file without reading it first (prefer `edit` over `write` for modifications).
+- **3.1.4** Reading real config files (`.env`, `.yaml`, `.yml`, etc.) except `*.example` samples, `package.json`, or the framework config file.
+- **3.1.5** Reading `SKILL.md` files directly via read/grep instead of the agent's native skill mechanism, or editing deployed skill copies directly.
 
-## §5. Interaction Protocol
+### 3.2 Docs and Git Hygiene
 
-- Before adding a feature, check `docs/WIP.md` to ensure no conflicts.
-- When the human describes a **visual or interaction requirement**, translate it directly into implementation — CSS classes, composable logic, component props — don't over-engineer.
-- When asked to research or explain, do not edit code.
-- When asked to implement, follow the Read-before-write checklist in §0.
-- **Post-task prompting.** After finishing a task, surface the question rather than syncing silently or waiting passively. Offer `CCC` / `3C` (§8) if and only if the finished task was a coding task — it runs the CHANGELOG, CODEBASE, and COMMIT steps together. If the turn only changed development documents (`docs/*`, `AGENTS.md`, `CODEBASE_STATE.md`, etc.), you may still remind the user to commit, but there is nothing to sync: skip the `CODEBASE_STATE.md` update and the `CHANGELOG` entry. Never prompt after research- or explanation-only turns.
+- **3.2.1** Modifying `CODEBASE_STATE.md`, `CHANGELOG`, `docs/*`, or `AGENTS.md` during feature work without an explicit user request.
+- **3.2.2** Compressing any documentation files.
+- **3.2.3** Adding new dependencies without a [docs/DECISION_LOG.md](./docs/DECISION_LOG.md) entry.
+- **3.2.4** Bundling code and doc syncs in the same commit.
+- **3.2.5** Staging via blanket `git add .` or `git add -A`.
+- **3.2.6** Adding `Co-authored-by:` trailers.
 
----
+### 3.3 Code and Architecture
 
-## §6. Skills
+- **3.3.1** `var` declarations and `any` types.
+- **3.3.2** Unnamed magic numbers scattered in code.
+- **3.3.3** Direct DOM manipulation outside the framework's reactivity system, or blocking operations on the main thread.
+- **3.3.4** Upward relative import paths (`../`, `../..`) across folders (use the project alias), or deep-importing inside barrel-exported modules.
+- **3.3.5** Silent renames of exported symbols, route names, store names, or API endpoints.
 
-Skills use a **two-tier architecture**:
+### 3.4 Execution and Tooling
 
-1. **Source of truth**: `.agents/skills/<name>/SKILL.md` — agent-agnostic, shared across all agents and tooling.
-2. **Agent deployment**: On project initialization for a specific agent, skills are migrated to that agent's native discovery folder (e.g., `.kilo/skills/<name>/SKILL.md` for Kilo Code). The agent then auto-discovers and loads them via its native mechanism (no manual file reading).
-
-**IMPORTANT: Always use the agent's native skill registration and discovery mechanism to load skills. Do NOT directly read skill files as plain documents.**
-
-For Kilo Code, this means skills deployed to `.kilo/skills/` are loaded via the `skill` tool, not via `read`/`grep`. Direct file reading bypasses the discovery system, wastes context tokens, and defeats the purpose of the skill abstraction.
-
-**Rules:**
-
-- When adding a new skill, create the file under `.agents/skills/<name>/SKILL.md` with `name` and `description` in YAML frontmatter.
-- When initializing a project for an agent (e.g., Kilo), copy all `.agents/skills/` entries into the agent's native skill directory (`.kilo/skills/`). The deployed copy is what the agent actually loads.
-- Do NOT edit deployed copies directly — edit the source in `.agents/skills/` and re-deploy.
-- A task may match multiple skills — load all matching ones before writing code.
-
-### 6.1 Recommended skills
-
-- **[changelog-principle](https://github.com/NBDatsuya/changelog-principle)** — write `CHANGELOG` entries from the net diff against the last release, not from `git log` history. Load it via the native skill mechanism before writing changelog entries (see 0.3). Prefer installing via npx.
-- **[humanizer](https://github.com/blader/humanizer)** and its Chinese edition **[humanizer-zh](https://github.com/op7418/Humanizer-zh)** — rewrite AI-sounding prose so it reads like a person wrote it, without changing what it says. Use `humanizer` for English and `humanizer-zh` for Chinese; load the one matching the conversation language at session start (§2.2). Prefer installing via npx.
-- **[qu-ai-wei](https://github.com/LifelongLazyLearner/qu-ai-wei)** (去 AI 味) — humanize Simplified Chinese: restructure sentences and long-form layout, clear formulaic phrasing and translationese, while preserving facts, certainty, register, and the author's voice. Prefer installing via npx.
+- **3.4.1** Running the project, opening files, or running full builds yourself after finishing a task (unless explicitly asked to start a background dev server).
+- **3.4.2** Auto-installing packages without user confirmation.
 
 ---
 
-## §7. Naming Conventions
+## §4. Quick Commands
 
-> TODO: Document naming conventions for your project.
+### 4.1 CCC / 3C
 
-- **Files**: `kebab-case` (e.g. `user-profile.vue`, `api-service.ts`).
-- **Components**: `PascalCase` with optional prefix (e.g. `UserProfile`, `BaseButton`).
-- **Routes**: `kebab-case` (e.g. `/user/profile`).
-- **Route names**: `PascalCase` (e.g. `UserProfile`).
-- **Stores**: `camelCase` with `use` prefix (e.g. `useUserStore`).
-- **Services**: `kebab-case` (e.g. `user-api.ts`).
-- **Constants**: `UPPER_SNAKE_CASE` inside `as const` objects.
+It is the wrap-up command for updating `CHANGELOG` and `CODEBASE_STATE` docs and making the `git commit` for this session's changes.
 
----
+Load `ccc` skill when available and follow:
 
-## §8. Quick Commands
+- [§0.2.2](#02-doc-edit-and-sync-rules)
+- [§0.3](#03-git-commit-rules)
 
-### 8.1 CCC / 3C
-
-When the user inputs **`CCC`** or **`3C`**, execute the following three steps in order. **Scope: this session only.** Handle only the files this session touched or created; leave unrelated pending changes alone and do not concern yourself with them unless a conflict arises. Stage by explicit path, never by blanket `git add .` / `git add -A`. Broaden to the whole working tree only when the user explicitly asks for "all" changes.
-
-1. **CHANGELOG** — Append entries per coherent change made in this session to `CHANGELOG` (newest first, `YYYY-MM-DD HH:MM` timestamp, Keep a Changelog format, plain reader-facing sentences per 0.3 — no commit-message syntax). Create on first use if absent.
-2. **CODEBASE** — Sync `CODEBASE_STATE.md` (Decision Log, Directory Map) and `docs/WIP.md` (strikethrough completed rows) for this session's changes only. Skip this step when the session's changes are code-quality work only (refactors that do not touch architecture, module layout, or public APIs).
-3. **COMMIT** — Confirm the commit message and scope with the user (per 0.2 and 0.6), then stage only this session's changes and commit using conventional commit format.
+for the detailed rules.
 
 ---
 
-## §9. Documentation Map
+## §5. Documentation Map
 
-This file covers agent _behavior_ only. Project _facts_ live elsewhere:
+> Project facts live in these files. Create them on first use if absent.
 
-- [`CODEBASE_STATE.md`](./CODEBASE_STATE.md) — tech stack, architecture, directory map, routes, components, services, stores, permissions, types, CSS/API/state/env conventions, and the Decision Log. **Uses its own independent section numbering** — never shares this file's `§` sequence. If an architecture diagram is ever needed, use a Mermaid code block, not ASCII art. Read freely; edit only in a user-initiated pre-commit sync per §0.
-- [`docs/TROUBLESHOOTING.md`](./docs/TROUBLESHOOTING.md) — known issues and their fixes.
-- [`CHANGELOG`](./CHANGELOG) — per-change history, newest first, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format with `YYYY-MM-DD HH:MM` timestamps. Created on first use.
-- [`docs/WIP.md`](./docs/WIP.md) — claimed work-in-progress areas. Created on first use.
+- [CODEBASE_STATE.md](./CODEBASE_STATE.md): Living map of everything that currently exists in the project.
+- [docs/WIP.md](./docs/WIP.md): Claimed work-in-progress areas and multi-session iterative requirements.
+- [docs/DECISION_LOG.md](./docs/DECISION_LOG.md): Non-obvious trade-offs and architectural decisions.
+- [docs/TROUBLESHOOTING.md](./docs/TROUBLESHOOTING.md): Known issues and their fixes.
+- [CHANGELOG](./CHANGELOG): Per-change history.
 
 ---
 
-## §10. Profile
-
-This template supports an optional persona file, [`PERSONA.md`](./PERSONA.md), imported at the end of this section. It governs **conversational tone only** and never overrides the engineering rules in §0–§9: code correctness, honesty about failures, and read-before-write come first. Persona is the wrapper, not the substance.
-
-`PERSONA.md` ships as a template — a classic catgirl persona — that each project can adapt or replace. Define the persona there, not in this file; this section only wires it in.
+## §6. Agent Persona
 
 @PERSONA.md
