@@ -1,0 +1,88 @@
+#!/usr/bin/env sh
+# Pre-commit hook:
+# 1. Prevent mixing doc-sync files (CHANGELOG, CODEBASE_STATE.md, AGENTS.md, docs/*) with code/script changes.
+# 2. Block accidentally staged .env* files (except *.example / *.sample / *.template).
+# 3. Validate new CHANGELOG bullet entries (timestamp format & no commit-prefix syntax).
+# 4. Run lint-staged automatically if installed in the project.
+
+set -eu
+
+STAGED_FILES="$(git diff --cached --name-only --diff-filter=ACMRD | tr -d '\r')"
+
+if [ -z "$STAGED_FILES" ]; then
+  exit 0
+fi
+
+HAS_DOC_SYNC=0
+HAS_CODE=0
+CHANGELOG_STAGED=0
+
+OLD_IFS="$IFS"
+IFS='
+'
+for FILE in $STAGED_FILES; do
+  [ -z "$FILE" ] && continue
+
+  # Block real .env files (allow example/sample/template)
+  case "$FILE" in
+    .env|.env.*|*/.env|*/.env.*)
+      case "$FILE" in
+        *.example|*.sample|*.template) ;;
+        *)
+          echo "pre-commit: refusing to commit environment file: $FILE" >&2
+          echo "Use a *.example / *.sample template instead." >&2
+          exit 1
+          ;;
+      esac
+      ;;
+  esac
+
+  case "$FILE" in
+    AGENTS.md|CODEBASE_STATE.md|CHANGELOG|PERSONA.md|docs/*)
+      HAS_DOC_SYNC=1
+      ;;
+    *)
+      HAS_CODE=1
+      ;;
+  esac
+
+  if [ "$FILE" = "CHANGELOG" ]; then
+    CHANGELOG_STAGED=1
+  fi
+done
+IFS="$OLD_IFS"
+
+if [ "$HAS_DOC_SYNC" -eq 1 ] && [ "$HAS_CODE" -eq 1 ]; then
+  echo "pre-commit: docs and code/scripts must not share a commit." >&2
+  echo "Commit code/script changes first, then commit doc syncs separately (docs: ...)." >&2
+  exit 1
+fi
+
+if [ "$CHANGELOG_STAGED" -eq 1 ]; then
+  ADDED_BULLETS="$(git diff --cached -U0 -- CHANGELOG | tr -d '\r' | grep -E '^\+-[[:space:]]' || true)"
+  if [ -n "$ADDED_BULLETS" ]; then
+    OLD_IFS="$IFS"
+    IFS='
+'
+    for LINE in $ADDED_BULLETS; do
+      if ! printf '%s' "$LINE" | grep -qE '^\+-[[:space:]]+[0-9]{4}-[0-9]{2}-[0-9]{2}[[:space:]]+[0-9]{2}:[0-9]{2}'; then
+        echo "pre-commit: CHANGELOG entry missing 'YYYY-MM-DD HH:MM' timestamp:" >&2
+        echo "  ${LINE#+}" >&2
+        exit 1
+      fi
+      if printf '%s' "$LINE" | grep -qE '^\+-[[:space:]]+[0-9]{4}-[0-9]{2}-[0-9]{2}[[:space:]]+[0-9]{2}:[0-9]{2}[[:space:]]+(—|-)[[:space:]]+(feat|fix|refactor|style|docs|chore|perf|test|build)(\([^)]+\))?:'; then
+        echo "pre-commit: CHANGELOG entry must not use commit-message prefix syntax:" >&2
+        echo "  ${LINE#+}" >&2
+        exit 1
+      fi
+    done
+    IFS="$OLD_IFS"
+  fi
+fi
+
+# Optional project-level lint-staged integration
+if [ -x "./node_modules/.bin/lint-staged" ]; then
+  ./node_modules/.bin/lint-staged
+fi
+
+exit 0

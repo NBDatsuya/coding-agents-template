@@ -1,0 +1,75 @@
+#!/usr/bin/env sh
+# Commit-msg hook:
+# 1. Require English-only commit messages (reject CJK characters).
+# 2. Forbid Co-authored-by trailers.
+# 3. Enforce Conventional Commits subject: <type>(<scope>): <lowercase description>
+# 4. Forbid trailing period on the subject line.
+
+set -eu
+
+MSG_FILE="${1:-}"
+if [ -z "$MSG_FILE" ] || [ ! -f "$MSG_FILE" ]; then
+  echo "commit-msg: missing commit message file" >&2
+  exit 1
+fi
+
+CLEAN_MSG="$(sed '/^#/d' "$MSG_FILE" | tr -d '\r')"
+SUBJECT="$(printf '%s\n' "$CLEAN_MSG" | awk 'NF { print; exit }')"
+
+if [ -z "$SUBJECT" ]; then
+  echo "commit-msg: empty commit message" >&2
+  exit 1
+fi
+
+# Allow Git-generated merge / revert / fixup / squash subjects
+case "$SUBJECT" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *)
+    exit 0
+    ;;
+esac
+
+# 1. Reject CJK characters (UTF-8 lead bytes 0xE3..0xE9 and 0xEF)
+if ! printf '%s' "$CLEAN_MSG" | LC_ALL=C awk '
+  {
+    for (i = 1; i <= length($0); i++) {
+      c = substr($0, i, 1)
+      if ((c >= "\343" && c <= "\351") || c == "\357") {
+        exit 1
+      }
+    }
+  }
+'; then
+  echo "commit-msg: commit message must be written in English only (non-ASCII CJK characters detected)." >&2
+  exit 1
+fi
+
+# 2. Forbid Co-authored-by trailers
+if printf '%s\n' "$CLEAN_MSG" | grep -iqE '^[[:space:]]*Co-authored-by:'; then
+  echo "commit-msg: Co-authored-by trailers are forbidden." >&2
+  exit 1
+fi
+
+# 3. Validate Conventional Commits format
+CC_REGEX='^(feat|fix|refactor|style|docs|chore|perf|test|build)(\([a-z0-9._/-]+\))?!?: [a-z0-9].*$'
+if ! printf '%s' "$SUBJECT" | grep -qE "$CC_REGEX"; then
+  echo "commit-msg: invalid subject: \"$SUBJECT\"" >&2
+  echo "Expected: <type>(<scope>): <lowercase description>" >&2
+  echo "Allowed types: feat, fix, refactor, style, docs, chore, perf, test, build" >&2
+  exit 1
+fi
+
+# 4. Forbid trailing period
+case "$SUBJECT" in
+  *.)
+    echo "commit-msg: subject must not end with a period: \"$SUBJECT\"" >&2
+    exit 1
+    ;;
+esac
+
+# 5. Soft length warning
+SUBJECT_LEN="$(printf '%s' "$SUBJECT" | wc -c | tr -d ' ')"
+if [ "$SUBJECT_LEN" -gt 72 ]; then
+  echo "commit-msg warning: subject is ${SUBJECT_LEN} chars (recommended <= 72)." >&2
+fi
+
+exit 0
