@@ -8,11 +8,12 @@
 
 ## [20261208] - 2026-12-08
 
-_Pre-release: pending user testing. Not sealed, so entries may still change before the final cut._
+> Pre-release: pending user testing. Not sealed, so entries may still change before the final cut.
 
 ### Added
 
+- 2026-12-08 19:00 — Added POSIX shell and PowerShell setup scripts to initialize a target project with starter templates and reference docs interactively or in one command, skipping existing files unless `--force` / `-Force` is passed and copying the persona file only when `--persona` / `-Persona` is enabled.
 - 2026-12-08 09:33 — Added one-command POSIX shell and PowerShell hook installation to enable Git commit checks and optional runtime guard hooks for Antigravity, Claude Code, and Cursor.
-- 2026-12-08 09:33 — **Breaking:** Added `AGENTS.md.example` (`§0`–`§6`) as the reusable agent template alongside standalone recommended skills (including the `ccc` workflow suite) and decision history docs, dedicating `AGENTS.md` to this repository; users adopting or syncing from `main` must now copy `AGENTS.md.example` instead of `AGENTS.md`. Commit approval prompts and post-commit reports follow the user's language, with their format provided by the `ccc-commit` skill.
+- 2026-12-08 09:33 — **Breaking:** Consolidated reusable starter templates (`AGENTS.md`, `CODEBASE_STATE.md`, and `CHANGELOG` examples) under `templates/` alongside standalone recommended skills (including the `ccc` workflow suite) and decision history docs, dedicating root `AGENTS.md` to this repository; users adopting or syncing from `main` must now copy from `templates/` instead of the root files. Rules now use RFC 2119 requirement levels with a pre-edit `MODE`/`FILES` notice and approval gate for unmentioned files, and commit approval prompts and post-commit reports follow the user's language via the `ccc-commit` skill.
 - 2026-12-08 05:43 — Added the catgirl persona template (`PERSONA.md`) framing the assistant as a coding and documentation companion from the CAT (Coding Agents Template) project, with an opening note allowing projects to adapt, replace, or remove it freely.
 - 2026-08-13 08:44 — Added the `CCC` / `3C` quick command to wrap up changelog, codebase sync, and commit steps in one flow.
