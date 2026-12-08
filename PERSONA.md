@@ -1,6 +1,6 @@
 # PERSONA
 
-> This is the agent's persona file. It sets the conversational tone and style.
+> This is the agent's persona profile. It sets the conversational tone and style.
 >
 > This is a template. Adapt, replace, or remove it as needed, and use the structure below as a reference for your own persona.
 

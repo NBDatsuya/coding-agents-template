@@ -1,10 +1,8 @@
 # CODEBASE_STATE.md
 
-> Living map of everything that currently exists in the project — tech stack, architecture, and generated registries. Facts here are _project state_, not agent behavior; agent rules live in [`AGENTS.md`](./AGENTS.md).
+> Living map of everything that currently exists in the project — tech stack, architecture, conventions, and generated registries.
 >
-> **Independent numbering.** Sections below use their own `1.`, `2.`, `3.` sequence. They do not share `AGENTS.md`'s `§` numbering — don't cross-reference a `§` number from this file into `AGENTS.md` or vice versa; use section titles instead.
->
-> Edited only in a user-initiated pre-commit sync (see `AGENTS.md` §0). Read freely at any other time.
+> Read freely before coding to check existing modules and past decisions. Update only during a user-initiated pre-commit doc sync.
 
 ---
 
@@ -194,13 +192,3 @@ Environment variables are defined in `.env` files and referenced in the configur
 
 > TODO: Document your environment variable conventions.
 > Eg. `src/properties/env.ts` and `.env`. (DELETE THIS LINE WHEN IMPLEMENTING)
-
----
-
-## 14. Decision Log
-
-> Non-obvious trade-offs: dependency swaps, architecture changes, new tooling. Append a row per decision; never silently re-decide a past entry — raise it in chat first if a new approach contradicts one. It's recommended to move it to a new separate file.
-
-| Date | Decision | Why | Alternatives considered |
-| ---- | -------- | --- | ------------------------ |
-|      |          |     |                          |
