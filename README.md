@@ -265,7 +265,7 @@ Defer project doc edits during feature development. After a task finishes, the a
 
 ### 4.4 Skills and Diagram Conventions
 
-- **Skill management (`§0.5`)**: Keep `.agents/skills/<name>/SKILL.md` as the sole editable source of truth and load skills through the agent's native skill mechanism; do not read `SKILL.md` directly with file-read tools or edit deployed copies. See [docs/extras/SKILLS_RECOMMENDED.md](./docs/extras/SKILLS_RECOMMENDED.md) for recommended skills (including `ccc`, `ccc-commit`, `ccc-changelog`, `ccc-codebase`, `changelog-principle`, `humanizer`, `humanizer-zh`, and `qu-ai-wei`).
+- **Skill management (`§0.5`)**: Keep `.agents/skills/<name>/SKILL.md` as the sole editable source and load skills through the agent's native skill mechanism; do not read `SKILL.md` directly with file-read tools or edit deployed copies. See [docs/extras/SKILLS_RECOMMENDED.md](./docs/extras/SKILLS_RECOMMENDED.md) for recommended skills (including `ccc`, `ccc-commit`, `ccc-changelog`, `ccc-codebase`, `changelog-principle`, `humanizer`, `humanizer-zh`, and `qu-ai-wei`).
 - **Diagram formats (`§0.4`)**: Use Mermaid for box-and-line diagrams (flowcharts, architecture diagrams, sequence diagrams); use ASCII only for directory trees; render other diagrams as standalone SVG files referenced from docs.
 
 ---
