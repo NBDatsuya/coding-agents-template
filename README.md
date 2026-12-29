@@ -1,6 +1,6 @@
 # Coding Agents Template
 
-<p align="center"><b>English</b> | <a href="./docs/readme/zh.md">简体中文</a></p>
+<p align="center"><b>English</b> | <a href="./docs/readme/zh.md">简体中文</a> | <a href="./docs/readme/ru.md">Русский</a> | <a href="./docs/readme/es.md">Español</a> | <a href="./docs/readme/sh.md">Srpskohrvatski</a></p>
 
 > An engineering standards suite for AI coding agents: `AGENTS.md` defines the core rules, combined with project state documentation, tech stack code standards, and automated validation scripts to standardize coding, documentation maintenance, and commit workflows.
 

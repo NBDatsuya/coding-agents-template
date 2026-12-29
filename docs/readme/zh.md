@@ -1,6 +1,6 @@
 # Coding Agents Template
 
-<p align="center"><a href="../../README.md">English</a> | <b>简体中文</b></p>
+<p align="center"><a href="../../README.md">English</a> | <b>简体中文</b> | <a href="./ru.md">Русский</a> | <a href="./es.md">Español</a> | <a href="./sh.md">Srpskohrvatski</a></p>
 
 > 面向 AI 编程智能体的工程规范套件：以 `AGENTS.md` 为核心规则，结合项目状态文档、技术栈代码规范与自动化校验脚本，统一约束编码、文档维护与提交流程。
 
