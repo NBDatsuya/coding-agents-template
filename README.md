@@ -238,15 +238,15 @@ The workflow below maps to `§0`, `§1`, `§3`, and `§4` in `AGENTS.md`. Rules 
 - **ReAct loop and blocker stop (`§0.1.7`)**: The agent works in a ReAct loop (reason, act, observe), adjusting based on actual source code, tool output, and user feedback. If blocked after 2 attempts in the same direction, it must stop and explain the situation.
 - **Pre-edit declaration and user confirmation (`§1.1.1`, `§1.1.2`)**:
   - Allowed work modes are limited to `confirming` (clarifying requirements), `coding` (feature implementation and fixes), `boilerplating` (scaffolding and templates), and `first-glimpse review` (read-only initial review);
-  - Before modifying any existing file, the agent must read the file first and output the `MODE` and `FILES` declaration block;
-  - When edits involve files the user did not name or when scope is unclear, the agent must pause and ask for confirmation via the question tool (or wait for a user reply) before editing.
+  - Before modifying or creating any file, the agent must read relevant existing files first, output the `MODE` and `FILES` declaration block along with the concrete modification plan, and stop to wait for explicit user approval by default;
+  - Waiting may be skipped only when the user explicitly specified both the exact target file(s) and exact change with no design choices, or explicitly instructed immediate execution without waiting; edits must stay strictly within the approved or instructed scope.
 - **Pre-write checklist (`§0.1.6`)**: Copy the checklist into the plan before writing code and verify each item:
-  - Work mode declared and target files listed (`§1.1.1`, `§1.1.2`);
+  - Concrete modification plan presented and approved (or narrow exemption in `§1.1.2` objectively met), with work mode declared and target files listed (`§1.1.1`, `§1.1.2`);
   - `docs/WIP.md` and `CODEBASE_STATE.md` checked for active feature areas and directory structure;
   - Existing keys, routes, stores, and services checked in source code to avoid naming collisions (code wins over docs);
   - `docs/DECISION_LOG.md` checked for existing architecture or dependency decisions, raising conflicts before changing course;
   - Existing target files read before editing (`§3.1.3`);
-  - `CODEBASE_STATE.md`, `CHANGELOG`, `docs/*`, and `AGENTS.md` left untouched during feature work (`§3.2.1`).
+  - Edits strictly restricted to approved files and scope (`§3.1.1`), leaving `CODEBASE_STATE.md`, `CHANGELOG`, `docs/*`, and `AGENTS.md` untouched during feature work (`§3.2.1`).
 - **Subagent rules (`§0.1.8`)**: Subagents are allowed, though fork-style subagents should be avoided when possible. If the workload calls for subagents when the user has not asked for them, ask the user before spawning any.
 
 ### 4.2 Development and Change Constraints

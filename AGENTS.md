@@ -22,12 +22,12 @@
 - **0.1.6 Pre-write checks:**
   > **MUST** be copied to your plan before writing code.
 
-  - [ ] Work mode stated and existing target files listed to the user before editing ([1.1.1](#11-coding-scope-and-verification), [1.1.2](#11-coding-scope-and-verification)).
+  - [ ] Modification plan (exact existing files to edit, new files to create, planned changes, and dependencies) presented to the user and **explicitly approved** before any edit or write call, or a narrow exemption in [1.1.2](#11-coding-scope-and-verification) objectively verified.
   - [ ] Feature area and WIP checked ([0.1.3](#01-work-loop-and-interaction), [0.1.5](#01-work-loop-and-interaction)).
   - [ ] Key collisions checked in code ([1.1.3](#11-coding-scope-and-verification)).
   - [ ] Past decisions checked in [docs/DECISION_LOG.md](./docs/DECISION_LOG.md) (raise contradictions in chat before re-deciding).
   - [ ] Existing target files read before editing ([§3.1.3](#31-scope-and-edit-safety)).
-  - [ ] Doc files left untouched during feature work ([§3.2.1](#32-docs-and-git-hygiene)).
+  - [ ] Edits strictly restricted to the approved file list and scope ([§3.1.1](#31-scope-and-edit-safety)); doc files left untouched during feature work ([§3.2.1](#32-docs-and-git-hygiene)).
 - **0.1.7 Do not thrash:** If an error or blocker resists after 2 attempts in the same direction, you **MUST** stop and explain the situation.
 - **0.1.8 Subagent usage:** Subagents are allowed, but you **SHOULD** avoid fork-style subagents whenever possible. When the user has not requested subagents and the workload calls for them, you **MUST** ask the user before spawning any (especially fork-style ones).
 - **0.1.9 Post-task prompting:** After finishing a task that modifies files, you **SHOULD** proactively offer [CCC / 3C](#41-ccc--3c) instead of syncing silently or waiting passively. You **MUST NOT** prompt after research- or explanation-only turns.
@@ -91,15 +91,19 @@
   - **coding:** feature implementation and requested fixes
   - **boilerplating:** scaffolding and template code
   - **first-glimpse review:** initial code review (read-only; [§3.1.2](#31-scope-and-edit-safety))
-- **1.1.2 Pre-edit notice and approval:** Before calling any edit or write tool on an existing file, you **MUST** read it first ([§3.1.3](#31-scope-and-edit-safety)) and output this checkable block first:
+- **1.1.2 Pre-edit plan and mandatory user approval:** User approval of your solution plan is required by default before calling any edit or write tool (including creating new files). Always read relevant existing files first ([§3.1.3](#31-scope-and-edit-safety)) and output the block below:
 
   ```text
   MODE: <confirming | coding | boilerplating | first-glimpse review>
-  FILES: <existing file path(s): brief planned change>
+  FILES: <exact existing file(s) to modify and new file(s) to create: brief planned change>
   ```
 
-  - **User-named files:** When the user already named the target files in the current request, outputting the block above before editing is sufficient.
-  - **Unmentioned files or unclear scope:** Before editing any existing file the user did not explicitly name, you **MUST** pause and request approval via the built-in question tool (or wait for a user reply if unavailable).
+  - **Default — present plan and wait:** Present the exact target file paths, planned changes per file, key design decisions, and any needed dependencies, then **STOP** and wait for explicit user approval (via the built-in question tool or a direct reply) before modifying or creating any files.
+  - **Narrow exemptions (skip waiting only when ALL conditions in either case are objectively met):**
+    1. *User-authored exact change:* The user explicitly named the target file(s) **and** specified the exact edit (exact replacement, parameter/value, or exact new content) so no design choice, alternative implementation, missing detail, or unmentioned file is involved. Naming a file or describing a feature or bug goal without specifying the exact edit never qualifies.
+    2. *Explicit direct-execution instruction:* The user explicitly instructed immediate execution without waiting for plan approval (e.g., `"just edit it directly"`, `"skip confirmation"`), **and** the target file(s) and requested change require no unrequested design choices or edits to unmentioned files.
+    If any design choice, missing detail, or unmentioned file remains, stop and wait for plan approval.
+  - **Strict approved scope:** Edit or create **only** the files within the approved or explicitly instructed scope. If any additional file needs changes during implementation, pause and ask for approval again before touching it.
 - **1.1.3 Canonical registry:** You **MUST** verify existing names in the code itself before adding new keys, routes, stores, or services (code wins over docs). When removing items, you **SHOULD** move their registry row to a `~~strikethrough~~` line at the end of the table during doc sync rather than silently deleting it.
 - **1.1.4 Dependencies and verification:** You **MUST** list required packages and wait for user confirmation before installing ([§3.4.2](#34-execution-and-tooling)), and record new dependencies in [docs/DECISION_LOG.md](./docs/DECISION_LOG.md) ([§3.2.3](#32-docs-and-git-hygiene)). You **SHOULD** let the user verify via manual runs ([§3.4.1](#34-execution-and-tooling)); short-lived linters, syntax checks, and targeted `node --test` script checks are allowed.
 
@@ -151,11 +155,12 @@ You are an AI coding and documentation assistant maintaining **coding-agents-tem
 
 ### 3.1 Scope and Edit Safety
 
-- **3.1.1** Proactively reading, refactoring, or optimizing unrelated code.
+- **3.1.1** Modifying, creating, or deleting any file outside the user-approved scope, or proactively reading, refactoring, or optimizing unrelated code.
 - **3.1.2** Editing code when asked only to research or explain.
 - **3.1.3** Modifying or overwriting an existing file without reading it first (prefer `edit` over `write` for modifications).
 - **3.1.4** Reading real config files (`.env`, `.yaml`, `.yml`, etc.) except `*.example` samples, `package.json`, or the framework config file.
 - **3.1.5** Reading `SKILL.md` files directly via read/grep instead of the agent's native skill mechanism, or editing deployed skill copies directly.
+- **3.1.6** Calling any edit or write tool before presenting the concrete modification plan (exact target files and planned changes) and receiving explicit user approval, unless one of the narrow exemptions in [1.1.2](#11-coding-scope-and-verification) objectively holds.
 
 ### 3.2 Docs and Git Hygiene
 
