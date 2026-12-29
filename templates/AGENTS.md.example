@@ -217,11 +217,11 @@ for the detailed rules.
 
 ## §5. Documentation Map
 
-> Project facts live in these files. Create them on first use if absent.
+> Project documentation and state records live in these files. Create them on first use if absent.
 
-- [CODEBASE_STATE.md](./CODEBASE_STATE.md): Living map of everything that currently exists in the project.
-- [docs/WIP.md](./docs/WIP.md): Claimed work-in-progress areas and multi-session iterative requirements.
-- [docs/DECISION_LOG.md](./docs/DECISION_LOG.md): Non-obvious trade-offs and architectural decisions.
+- [CODEBASE_STATE.md](./CODEBASE_STATE.md): Living map of implemented architecture and codebase state.
+- [docs/WIP.md](./docs/WIP.md): Active and multi-session work tracker.
+- [docs/DECISION_LOG.md](./docs/DECISION_LOG.md): Append-only architectural decision log.
 - [docs/TROUBLESHOOTING.md](./docs/TROUBLESHOOTING.md): Known issues and their fixes.
 - [CHANGELOG](./CHANGELOG): Per-change history.
 
