@@ -6,6 +6,20 @@
 >
 > Update this file before commit. The timestamp should be in this format：YYYY-MM-DD HH:MM
 
+## [Unreleased]
+
+### Added
+
+- 2026-12-30 01:01 — Java projects can adapt rules for null safety, iteration and package boundaries in `AGENTS.md`. Spring Boot projects using MyBatis-Plus can also adopt conventions for service layers, request binding and response formats.
+
+### Changed
+
+- 2026-12-30 01:01 — Agents must now list proposed edits, new files and dependencies before editing or creating files. Since setup skips existing files by default, merge sections 0.1.6, 1.1.2, 1.5 and 3.1 from `AGENTS.md.example` in the `templates` directory into your project's `AGENTS.md` to adopt the approval and reuse rules.
+- 2026-12-30 01:01 — Naming a file alone no longer authorizes edits: agents wait for plan approval before editing or creating files and ask again before touching any additional file. They may skip the initial wait only if you specify the exact files and changes or explicitly request immediate execution, with no design or scope questions left in either case.
+- 2026-12-30 01:01 — When a mature solution already provides the requested functionality, the template requires agents to inspect source and compare direct reuse, a fork and module reuse with a custom implementation. Agents must cite the revision and implementation paths they inspected for projects you name and report unavailable source before deciding.
+- 2026-12-30 01:01 — Before rejecting reuse, agents must explain the technical blockers and maintenance costs. They cannot infer that a single product, distinct branding or a self-contained installation requires a separate codebase or custom engine.
+- 2026-12-30 01:01 — The template requires explicit approval to rebuild mature core infrastructure, even if you already approved the product goal. During the next authorized documentation sync, agents must record the evidence and alternatives and distinguish approved decisions from open proposals.
+
 ## [20261208] - 2026-12-08
 
 > Pre-release: pending user testing. Not sealed, so entries may still change before the final cut.
