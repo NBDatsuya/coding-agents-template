@@ -126,6 +126,14 @@
 - **1.4.1 Folder structure and barrel export:** When a feature outgrows one file, you **SHOULD** split data models, constants, and pure logic into a folder whose entry file (barrel) defines its sole public API.
 - **1.4.2 Root-only imports:** You **MUST** import from the module root only ([§3.3.4](#33-code-and-architecture)); create a barrel for non-framework folders rather than deep-importing.
 
+### 1.5 Reuse Before Reinvent
+
+- **1.5.1 Inspect first.** Before implementing functionality already available in a mature solution, you **MUST** inspect existing project code, dependencies, and relevant upstream source. For user-named reference projects, cite the revision and implementation paths inspected. Documentation alone is insufficient. If source is unavailable, report the gap before deciding.
+- **1.5.2 Compare options.** You **MUST** compare direct reuse, a fork, selective module reuse, and a custom implementation against the same user requirements. Explain concrete technical blockers and maintenance implications before rejecting an existing solution.
+- **1.5.3 Separate requirements from assumptions.** You **MUST NOT** infer a requirement for a separate codebase or custom engine from a request for one product, a distinct identity, or a self-contained installation. Label recommendations as recommendations.
+- **1.5.4 Approval.** You **MUST NOT** reimplement mature core infrastructure without explicit user approval of that choice. Approval of a product goal alone is insufficient.
+- **1.5.5 Decision record.** You **MUST** record the evidence, alternatives, and approved decision in docs/DECISION_LOG.md during the authorized documentation sync under section 0.2. Distinguish unresolved proposals from accepted decisions.
+
 ---
 
 ## §2. Project and Stack-Specific Rules
