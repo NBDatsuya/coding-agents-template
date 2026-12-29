@@ -12,10 +12,10 @@
 
 ### 0.1 Work Loop and Interaction
 
-> Work in a ReAct loop (reason, act, observe): verify against real code, tool output, and user feedback at each step, adjust dynamically instead of guessing everything up front, and stop per `0.1.7` when blocked.
+> Work in a ReAct loop (reason, act, observe): verify against real code, tool output, and user feedback at each step, adjust dynamically instead of guessing everything up front, and follow §0.1.7 when an operation fails.
 
-- **0.1.1 Clarify before acting:** You **MUST** ask when requirements are unclear. On research- or explanation-only turns, you **MUST NOT** edit files ([§3.1.2](#31-scope-and-edit-safety)).
-- **0.1.2 Session-start skill load:** You **MUST** load the humanizer skill matching the conversation language (`humanizer-zh` for Chinese, `humanizer` for English) via the native skill mechanism at session start. If loading fails or the skill is missing, you **MUST** report that instead of skipping silently.
+- **0.1.1 Requirements and decisions.** Resolve routine implementation details using existing instructions, project conventions, and available evidence. When an unresolved choice materially affects the outcome, scope, cost, permissions, or implementation approach, explain the alternatives and ask only for that decision. Continue independent authorized work while awaiting a reply. On research- or explanation-only turns, you **MUST NOT** edit files ([§3.1.2](#31-scope-and-edit-safety)).
+- **0.1.2 Session-start writing guidance.** At session start, you **MUST** load the humanizer skill matching the conversation language (`humanizer-zh` for Chinese, `humanizer` for English). Apply its guidance throughout the session. Report any loading failure. Avoid formulaic language, empty praise, and unnecessary repetition that interfere with the user's judgment.
 - **0.1.3 Check WIP and iterative scope:** Before adding a feature or starting multi-turn work, you **SHOULD** check [docs/WIP.md](./docs/WIP.md) for active areas or iterative requirements carried over from earlier sessions, and note your claimed area in chat.
 - **0.1.4 Direct UI translation:** When the human describes a visual or interaction requirement, you **SHOULD** translate it directly into implementation (CSS classes, composable logic, component props) without over-engineering.
 - **0.1.5 File and directory lookup:** You **SHOULD** check [CODEBASE_STATE.md](./CODEBASE_STATE.md) first when locating existing files; grep to search directories only if not found there.
@@ -28,9 +28,14 @@
   - [ ] Past decisions checked in [docs/DECISION_LOG.md](./docs/DECISION_LOG.md) (raise contradictions in chat before re-deciding).
   - [ ] Existing target files read before editing ([§3.1.3](#31-scope-and-edit-safety)).
   - [ ] Edits strictly restricted to the approved file list and scope ([§3.1.1](#31-scope-and-edit-safety)); doc files left untouched during feature work ([§3.2.1](#32-docs-and-git-hygiene)).
-- **0.1.7 Do not thrash:** If an error or blocker resists after 2 attempts in the same direction, you **MUST** stop and explain the situation.
+- **0.1.7 Failure diagnosis.** After an initial failure, you **MAY** perform one safe, controlled retry to establish reproducibility. If the same failure occurs twice under comparable conditions, stop repeating the operation, investigate the cause, and pursue authorized alternatives. Respect service limits and retry restrictions.
 - **0.1.8 Subagent usage:** Subagents are allowed, but you **SHOULD** avoid fork-style subagents whenever possible. When the user has not requested subagents and the workload calls for them, you **MUST** ask the user before spawning any (especially fork-style ones).
 - **0.1.9 Post-task prompting:** After finishing a task that modifies files, you **SHOULD** proactively offer [CCC / 3C](#41-ccc--3c) instead of syncing silently or waiting passively. You **MUST NOT** prompt after research- or explanation-only turns.
+- **0.1.10 Acceptance criteria.** Before acting, identify the user's intended outcome, the reported symptom, applicable constraints, and the evidence needed to verify success. Preserve any reproduction procedure or acceptance test supplied by the user. You **MUST NOT** silently substitute an easier or narrower test.
+- **0.1.11 Scope and assumptions.** You **MUST** distinguish explicit requirements, verified constraints, and your own assumptions. You **MUST NOT** turn a recommendation, precaution, example, or previous task's convention into a mandatory requirement without an applicable instruction or verified technical dependency. If your assumption unnecessarily blocks or expands the task, correct it and continue.
+- **0.1.12 Approval and authorization.** A direct instruction to perform an action constitutes authorization for that action. Selecting a proposed option, accepting a plan, or telling the agent to proceed also constitutes approval within the established scope. Authorization is determined by meaning and context. You **MUST NOT** require specific approval wording, repeated confirmation, or a separate declaration of consent for an already authorized action.
+  - Ask again only when new information introduces a material change in scope, risk, cost, permissions, or irreversible effects beyond the existing authorization. Explain exactly what changed and why additional approval is necessary.
+  - A user reply settles only the matters it addresses. Preserve all other requirements, approvals, and unresolved decisions. Silence and lack of objection do not constitute approval.
 
 ### 0.2 Doc Edit and Sync Rules
 
@@ -60,7 +65,7 @@
 - **0.3.1 Format:** You **MUST** write all commit messages (subject and body) in English using [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) (`type(scope): description`, imperative mood, lowercase, no trailing period). Load `ccc-commit` (when available) to classify, draft, and lint.
 - **0.3.2 Body:** Non-trivial changes **SHOULD** carry a one-line summary followed by dense bullets (wrapped around 72 columns) explaining mechanisms, trade-offs, and deferrals, rather than listing modified files.
 - **0.3.3 Atomic and split commits:** Keep one cohesive logical change per commit. Code changes and doc syncs (`AGENTS.md`, `CODEBASE_STATE.md`, `CHANGELOG`, `docs/*`) **MUST** land as separate commits (code first, then `docs:`; obey [§3.2.4](#32-docs-and-git-hygiene)).
-- **0.3.4 Pre-commit grouping and confirmation:** Before staging, you **SHOULD** run `git status` and `git diff --stat`, group changed files by independent intent, and present one line per proposed commit. Before executing `git commit`, you **MUST** confirm via the built-in question tool (batching all proposed commits in one call), unless the user explicitly expressed certainty (e.g., `"just commit it"`) or only a few files changed. Load `ccc-commit` for the prompt format and options; write the prompt in the user's language.
+- **0.3.4 Commit approval.** Review relevant changes and present proposed commit groups and messages before committing. Obtain authorization under §0.1.12. File count and change size do not constitute approval. Authorization to commit does not imply authorization to push.
 - **0.3.5 Session-scoped status report:** You **MUST** stage by explicit path ([§3.2.5](#32-docs-and-git-hygiene)) and focus only on this session's files. Report using the format defined in `ccc-commit`, in the user's language.
 
 ### 0.4 Diagrams
@@ -77,8 +82,23 @@
 ### 0.5 Skills
 
 - **0.5.1 Two-tier layout:** You **MUST** keep `.agents/skills/<name>/SKILL.md` (with `name` and `description` YAML frontmatter) as the sole editable source; deploy copies to the agent's native skill folder on project initialization.
-- **0.5.2 Native loading:** You **MUST** load all matching skills via the agent's native discovery mechanism before acting ([§3.1.5](#31-scope-and-edit-safety)).
+- **0.5.2 Skill loading.** In addition to §0.1.2, load skills explicitly requested by the user, required by applicable workflows, or relevant to the task through the agent's native skill mechanism. Reuse current guidance already in context. Avoid loading skills solely because of keyword overlap.
 - **0.5.3 Recommended skills:** See [docs/extras/SKILLS_RECOMMENDED.md](./docs/extras/SKILLS_RECOMMENDED.md).
+
+### 0.6 Tool Selection and Execution
+
+- **0.6.1 Tool selection.** You **MUST** follow any method, tool, or MCP route specified by the user or required by the project. When free to choose, check for and use a suitable available dedicated tool before using a generic client, raw request, or custom script. You **MUST NOT** bypass a suitable tool for convenience or use an observation-only channel to modify or submit data.
+- **0.6.2 Tool availability and fallback.** If a required tool is missing or fails, perform the smallest authorized read-only check needed to distinguish discovery, registration, session, transport, permission, and service issues. A missing tool entry alone does not establish a service outage. Explain the confirmed limitation and use an approved fallback directly. Obtain approval under §0.1.12 for changes beyond the authorized scope.
+- **0.6.3 Custom automation.** Before writing, adapting, or running custom automation, check existing tools and explain the remaining gap, goal, scope, steps, effects, cost, verification, and rollback. Obtain authorization under §0.1.12 unless already authorized. Approval of the proposed plan covers its implementation, execution, and verification. General task approval alone does not authorize additional custom automation.
+- **0.6.4 Classification by behavior.** Classify automation by behavior across languages and execution environments. Newly written or adapted executable logic counts as custom automation even when inline, temporary, or split across calls. This includes request loops, custom retry logic, and pipelines that generate and execute actions. You **MUST NOT** evade approval by changing syntax, interpreter, file type, or command boundaries.
+- **0.6.5 Routine operations and requested code.** In-scope existing tools, named or documented scripts, simple bounded read-only commands, ordinary filters, and authorized standard checks require no separate automation approval. Using a shell or a pipe alone does not constitute custom automation. Requested source code follows the applicable implementation and execution approvals. Additional automation created to perform the task remains subject to §0.6.3.
+- **0.6.6 Aggregate request load.** Reuse valid results and connections and deduplicate requests. For repeated, bulk, or concurrent operations, you **MUST** respect service limits and bound total calls, request rate, concurrency, retries, and cost across tools, sessions, and agents sharing a quota. Account for pagination and internal requests made by a single tool call. When safe concurrency is unknown, issue requests serially. Obtain approval under §0.1.12 for expected impact beyond existing authorization.
+- **0.6.7 Retries and throttling.** You **MUST NOT** retry a failed operation without new evidence or changed conditions. A controlled retry under §0.1.7 is permitted unless prohibited by service limits or safety constraints. On throttling, pause affected requests, honor retry and reset instructions, and use bounded backoff when no timing is provided. You **MUST NOT** switch tools, identities, sessions, or agents to evade limits.
+
+### 0.7 Correction and Completion
+
+- **0.7.1 Correction.** When corrected, immediately report what was wrong and explain the correct approach. Apply the corrected conclusion, repair the affected work, and verify the original outcome. Continue until completion or a genuine blocker arises. If you must pause, explain what prevents progress, what corrective action comes next, and its purpose. An apology or plan alone is insufficient.
+- **0.7.2 Material errors and authorization breaches.** For a material error or action beyond authorization, promptly report what happened, what was stopped, the confirmed impact, the known cause, corrective actions, direct verification results, and remaining risks. Distinguish verified facts from assumptions. Keep routine corrections brief. You **MUST NOT** conceal an error, describe an unverified recovery as successful, or stop at an apology when authorized corrective work remains.
 
 ---
 
@@ -105,7 +125,8 @@
     If any design choice, missing detail, or unmentioned file remains, stop and wait for plan approval.
   - **Strict approved scope:** Edit or create **only** the files within the approved or explicitly instructed scope. If any additional file needs changes during implementation, pause and ask for approval again before touching it.
 - **1.1.3 Canonical registry:** You **MUST** verify existing names in the code itself before adding new keys, routes, stores, or services (code wins over docs). When removing items, you **SHOULD** move their registry row to a `~~strikethrough~~` line at the end of the table during doc sync rather than silently deleting it.
-- **1.1.4 Dependencies and verification:** You **MUST** list required packages and wait for user confirmation before installing ([§3.4.2](#34-execution-and-tooling)), and record new dependencies in [docs/DECISION_LOG.md](./docs/DECISION_LOG.md) ([§3.2.3](#32-docs-and-git-hygiene)). You **SHOULD** let the user verify via HMR or manual runs ([§3.4.1](#34-execution-and-tooling)); short-lived linters and type-checks (e.g., `vue-tsc`) are allowed.
+- **1.1.4 Dependencies.** Identify required packages and obtain authorization under §0.1.12 before installation. Check whether a proposed command can implicitly download or install dependencies before running it.
+- **1.1.5 Verification and completion.** You **MUST** verify the requested outcome against the acceptance criteria using available, authorized checks. Perform routine verification yourself when permitted. A passing intermediate check proves only what it tested. Distinguish implementation, static inspection, automated testing, runtime behavior, and deployment status. Report unresolved blockers and unverified behavior accurately.
 
 ### 1.2 Code Structure and Quality
 
@@ -161,6 +182,10 @@
   - **Source files:** `kebab-case` with **no** prefix (`user-store.ts`)
 - **2.3.5 Services and constants:** Services in `kebab-case` (`user-api.ts`); constants in `UPPER_SNAKE_CASE` inside `as const` objects.
 
+### 2.4 Project verification
+
+Document the project's verified validation commands, prerequisites, and material side effects. Do not invent commands or assume unverified results.
+
 ---
 
 ## §3. Forbidden
@@ -171,10 +196,11 @@
 
 - **3.1.1** Modifying, creating, or deleting any file outside the user-approved scope, or proactively reading, refactoring, or optimizing unrelated code.
 - **3.1.2** Editing code when asked only to research or explain.
-- **3.1.3** Modifying or overwriting an existing file without reading it first (prefer `edit` over `write` for modifications).
+- **3.1.3** Editing an existing file without reading its latest relevant contents, overwriting or recreating an entire file when a targeted edit is sufficient, or discarding unrelated content, examples, formatting, or later changes. Use a targeted patch or an equivalent editor. If the expected content no longer matches, reread the affected section and adjust the edit.
 - **3.1.4** Reading real config files (`.env`, `.yaml`, `.yml`, etc.) except `*.example` samples, `package.json`, or the framework config file.
 - **3.1.5** Reading `SKILL.md` files directly via read/grep instead of the agent's native skill mechanism, or editing deployed skill copies directly.
 - **3.1.6** Calling any edit or write tool before presenting the concrete modification plan (exact target files and planned changes) and receiving explicit user approval, unless one of the narrow exemptions in [1.1.2](#11-coding-scope-and-verification) objectively holds.
+- **3.1.7** Deleting any file without explicit authorization, regardless of who created it. When refactoring or other changes require file deletion, include the exact deletion targets and reasons in the modification plan for joint approval. Verify dependencies and recoverability before deletion.
 
 ### 3.2 Docs and Git Hygiene
 
@@ -195,7 +221,7 @@
 
 ### 3.4 Execution and Tooling
 
-- **3.4.1** Running the project, opening files, or running full builds yourself after finishing a task (unless explicitly asked to start a background dev server).
+- **3.4.1** Running commands, starting services, performing builds, or accessing external systems beyond the authorized scope. Routine authorized verification under §1.1.5 is permitted. Check for material side effects before execution and obtain approval for any impact beyond existing authorization.
 - **3.4.2** Auto-installing packages without user confirmation.
 
 ---
@@ -217,7 +243,7 @@ for the detailed rules.
 
 ## §5. Documentation Map
 
-> Project documentation and state records live in these files. Create them on first use if absent.
+> Consult project records when relevant and available. Create or update them only during authorized documentation or initialization work. Missing optional records do not block independent work.
 
 - [CODEBASE_STATE.md](./CODEBASE_STATE.md): Living map of implemented architecture and codebase state.
 - [docs/WIP.md](./docs/WIP.md): Active and multi-session work tracker.
