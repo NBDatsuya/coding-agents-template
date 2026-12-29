@@ -279,6 +279,8 @@ Defer project doc edits during feature development. After a task finishes, the a
 | Language / Framework | File Path | Status | Coverage |
 | -------------------- | --------- | ------ | -------- |
 | TypeScript | [code-standards/typescript.md](./code-standards/typescript.md) | Available | Bans `var` and `any`, typed Props/Emits, single-responsibility functions with blank lines between logical stages, doc comments and inline spec references, `LiteralUnion<T>`, array/object/plain `for` loop conventions |
+| Java | [code-standards/java.md](./code-standards/java.md) | Available | Prefers `final` bindings, explicit public types and null safety (`Optional`), single-responsibility methods with blank lines between stages, Javadoc and inline spec references, Stream/`entrySet()`/plain `for` conventions, package boundaries and naming |
+| Spring Boot | [code-standards/spring-boot.md](./code-standards/spring-boot.md) | Available | `Controller → Manager → Service → DAO` layering, unified response envelope, `@RequestParam`/`@RequestBody` binding, Entity/DTO classification, API versioning, backend verification and config-read rules |
 | Vue 3 | [code-standards/vue3.md](./code-standards/vue3.md) | Placeholder (TBD) | File created; rules to be added |
 
 Usage:
