@@ -76,7 +76,7 @@
 
 ### 0.5 Skills
 
-- **0.5.1 Two-tier layout:** You **MUST** keep `.agents/skills/<name>/SKILL.md` (with `name` and `description` YAML frontmatter) as the sole editable source of truth; deploy copies to the agent's native skill folder on project initialization.
+- **0.5.1 Two-tier layout:** You **MUST** keep `.agents/skills/<name>/SKILL.md` (with `name` and `description` YAML frontmatter) as the sole editable source; deploy copies to the agent's native skill folder on project initialization.
 - **0.5.2 Native loading:** You **MUST** load all matching skills via the agent's native discovery mechanism before acting ([§3.1.5](#31-scope-and-edit-safety)).
 - **0.5.3 Recommended skills:** See [docs/extras/SKILLS_RECOMMENDED.md](./docs/extras/SKILLS_RECOMMENDED.md).
 
