@@ -395,4 +395,4 @@ This template is built on the [AGENTS.md](https://agents.md/) open format. Commi
 
 ## 10. License
 
-MIT
+[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)

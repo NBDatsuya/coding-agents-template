@@ -393,4 +393,4 @@ Antigravity、Claude Code、Cursor 可通过[§2.2 启用 Git Hooks 与 Agent �
 
 ## 10. 许可证
 
-MIT
+[MIT + NO CLAUDE License (MITNC-1.0)](../../LICENSE)
